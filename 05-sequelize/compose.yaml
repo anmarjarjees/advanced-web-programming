@@ -1,0 +1,30 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: always
+
+    # Environment variables configure a MySQL or MariaDB container in Docker Compose
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      # Link: https://hub.docker.com/_/mysql/#environment-variables
+      # Link: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
+      # MYSQL_ROOT_PASSWORD => Sets the password for the root superuser account
+      # MYSQL_DATABASE => Creates a database with this name when the container initializes
+      # MYSQL_USER => Creates a non-root user account
+      # MYSQL_PASSWORD => Sets the password for MYSQL_USER (note that MYSQL_USER cannot be root)
+
+    # Adding the port mapping property based on what we have learnt in the README file about ports:
+    ports:
+      - "127.0.0.1:3306:3306"
+
+    # Adding the service-level "volumes" property. It must contain a list, so we need a hyphen for each list item
+    volumes:
+    # Each item must be indented and prefixed with a hyphen below the "volumes" property:
+      - mysql_data:/var/lib/mysql
+    
+# The final "volumes" declaration is at the top level, aligned with "services"
+volumes:
+  mysql_data:
