@@ -10,20 +10,27 @@ Express REST API (Receives HTTP requests)
     ==> Sequelize (Converts JavaScript operations into SQL queries)
         ==> MySQL database (Runs inside a Docker container)
 ```
+!["Backend: Express, Sequelize and MySQL"](./img/backend-express-sequelize-mysql.jpeg)
 
 **Then, adding the frontend:**
 ```text
 Vue.js (Frontend)
     ==> Node.js + Express (Backend REST API)
-        ==> Sequelize (ORM)
+        ==> Sequelize (ORM*)
             ==> MySQL (Running inside a Docker container)
 ```
+* ([Object–Relational Mapping - ORM](https://en.wikipedia.org/wiki/Object%E2%80%93relational_mapping))
+
+!["Frontend: Vue, Routing, and API"](./img/frontend-vue-routing-api.jpeg)
+
+**The Fullstack Frontend Backend Workflow:**
+!["Fullstack: Vue - Node - Sequelize - MySQL"](./img/full-vue-node-sequalize-mysql.jpeg)
 
 ## Working with Docker:
 We use **Docker** in this project to run MySQL inside a container created from a MySQL image. For a simple, quick, and friendly starting point with Docker, please review this tutorial: [Get started with Docker containers](https://docs.docker.com/learn/paths/get-started-with-docker-containers/).
 
 Instead of installing MySQL directly on our computer, we run it inside a Docker container. Our Express application connects to that MySQL server using the database connection configuration:
-- MySQL installed locally: **host: "localhost"**
+- MySQL installed locally: **host: "localhost"** OR **"127.0.0.1"**
 - MySQL in Docker: the host depends on where our Express application runs:
   - If Express runs directly in our GitHub Codespace (our current setup), we use "localhost" with the published host port
   - If Express also runs inside a Docker container on the same Docker network, we use `db` (the MySQL service name defined in our `compose.yaml` file)
@@ -56,7 +63,7 @@ For a full CRUD example using Node.js, Express, and MongoDB with Mongoose, refer
 | Model | Course Model | Course Model |
 | Create | `Course.create()` | `Course.create()` |
 | Retrieve All | `Course.find()` | `Course.findAll()` |
-| Retrieve One | `Course.findById()` | `Course.findByPk()` |
+| Retrieve One | `Course.findById()` | `Course.findByPk()` (by primary key) |
 | Update | `Course.findByIdAndUpdate()` | `Course.update()` |
 | Delete | `Course.findByIdAndDelete()` | `Course.destroy()` |
 
@@ -76,7 +83,7 @@ We'll reuse the same Express REST API approach that we practiced with Postman:
 | GET | `/courses` | `findAll()` | Retrieve all courses |
 | GET | `/courses/:id` | `findByPk()` | Retrieve one course |
 | POST | `/courses` | `create()` | Add a course |
-| PUT | `/courses/:id` | `update()` or instance `save()` | Update a course |
+| PUT | `/courses/:id` | `Course.update()` or `course.save()` | Update a course |
 | DELETE | `/courses/:id` | `destroy()` | Delete a course |
 
 ## Project Approach and Workflow:
@@ -87,6 +94,8 @@ We'll reuse the same Express REST API approach that we practiced with Postman:
     - MySQL stores our course records
 - Sequelize will connect our Express application to MySQL
 
+
+# Milestone 1: Project Setup and MySQL Environment Configuration
 ## Preparing Our Project Folder:
 Open your project folder in the terminal by right-clicking the folder name in **"Explorer"** and selecting **"Open in Integrated Terminal"**. Then, we can repeat the same steps as before:
 
@@ -95,43 +104,36 @@ Open your project folder in the terminal by right-clicking the folder name in **
 ```bash
 npm init -y
 ```
-This command creates our "package.json" file and initializes the Node.js project and accepts the default answers automatically.
+This command creates our `package.json` file and **initializes the Node.js project**. The `-y` option automatically accepts the default answers without asking us questions.
 
-### Step2 - Install the required packages:
-We need to install the following 4 packages. Notice that npm installs the latest version available for each package:
+### Step 2 - Install the required packages:
+We need to install the following four packages. Notice that npm installs the latest version available for each package:
 - express => Backend Node.js framework
 - sequelize => ORM (Object-Relational Mapping)
-- mysql2 =>	MySQL driver required by Sequelize
+- mysql2 => MySQL driver required by Sequelize
 - nodemon => Development tool to automatically restart our server when files change
 
-**Please note that Sequelize v6 uses "mysql2" as its MySQL driver by default, not the "mysql" package that I used in my previous [Node.js and MySQL repository](https://github.com/anmarjarjees/node.js-mysql):**
-- **mysql**: A Node.js driver that allows applications to communicate directly with MySQL. This is what I used in one of my previous repository
+**Please note that Sequelize v6 uses `mysql2` as its MySQL driver by default, not the `mysql` package that I used in my previous [Node.js and MySQL repository](https://github.com/anmarjarjees/node.js-mysql):**
+
+- **mysql**: A Node.js driver that allows applications to communicate directly with MySQL. This is what I used in one of my previous repositories
 - **mysql2**: Another Node.js MySQL driver, compatible with the MySQL protocol, which Sequelize v6 uses for its MySQL dialect. The official Sequelize v6 documentation explicitly identifies [mysql2 as the underlying MySQL connector](https://sequelize.org/docs/v6/other-topics/dialect-specific-things/)
 
+We install the application dependencies first:
 
-We install the packages our application needs first. Then we install [Nodemon](https://www.npmjs.com/package/nodemon) as a development dependency because it is a tool we use while developing and testing our application. Development dependency is a package needed during development but not required to run the application in production.
-
-Although, we can install all the 4 packages in one command as dependencies as shown below:
-```bash
-npm install express sequelize mysql2 nodemon
-```
-
-However, One professional distinction: **nodemon is a development tool**, so the best practice is to install it as a development dependency as we did before:
-
-**First: Installing the application dependency all at once**
 ```bash
 npm install express sequelize mysql2
 ```
 
-**Then: Installing the development dependency separately**
+We install the packages our application needs first. Then we install [Nodemon](https://www.npmjs.com/package/nodemon) as a development dependency because it is a tool we use while developing and testing our application. Development dependency is a package needed during development but not required to run the application in production.
 ```bash
 npm install nodemon --save-dev
 ```
 
-With this approach, our application dependencies will be separated from our development dependencies.
+*With this approach, our application dependencies will be separated from our development dependencies.*
 
 ### Step3 - Modify the package.json file settings:*
-In [**package.json**](https://docs.npmjs.com/cli/v12/configuring-npm/package-json) file:
+**Quick Short Setup:**
+In our [**package.json**](https://docs.npmjs.com/cli/v12/configuring-npm/package-json) file:
 - Inside the "scripts" property, add the "start" property with the Nodemon command:
 ```json
 "scripts": {
@@ -145,6 +147,7 @@ In [**package.json**](https://docs.npmjs.com/cli/v12/configuring-npm/package-jso
 ```json
  "main": "index.js",
 ```
+
 **Note:** The `main` property does not directly control the `npm start` command. Nodemon can use it to identify which file to run when we start Nodemon without specifying a filename.
 
 In this case, Nodemon can use the "main" property to identify our server file, so we can simply add:
@@ -158,9 +161,16 @@ npm start
 ```
 
 **More Conventional and Recommended Setup:**
-The above modification works fine for a quick setup. However, since we installed Nodemon as a development dependency, it is recommended to use two separate scripts:
-- start => runs our application normally using Node.js
-- dev => runs our application using Nodemon during development
+The above modification works fine for a quick setup. However, since we installed Nodemon as a development dependency, it is recommended by conventions to use two separate scripts:
+```json
+"scripts": {
+  "start": "node index.js",
+  "dev": "nodemon index.js"
+}
+```
+- **index.js** => is the name of our main Express server file. If we choose another filename, we must update both scripts accordingly
+- `start` => runs our application normally using Node.js
+- `dev` => runs our application using Nodemon during development
 
 In such case, we can replace this script:
 ```json
@@ -168,6 +178,7 @@ In such case, we can replace this script:
   "start": "nodemon index.js"
 }
 ```
+
 with this one (depending on our server file name):
 ```json
 "scripts": {
@@ -176,11 +187,12 @@ with this one (depending on our server file name):
 }
 ```
 
-Finally, to run our Express server during development with Nodemon, we can use:
+**To start our Express server during development with Nodemon, run:**
 ```bash
 npm run dev
 ```
-Or, to run our application normally using Node.js (without Nodemon):
+
+**To run our application normally using Node.js, run:**
 ```bash
 npm start
 ```
@@ -196,8 +208,8 @@ We need to prepare our MySQL database environment. We will create a file named *
 - JSON compatibility: YAML 1.2 is also compatible with JSON
 - Widely used: Many development tools use YAML for configuration files
 
-For our project, we need only one service:
-- MySQL database
+**For our project, we need only one service:**
+- `db` => Our MySQL database service
 
 **The Compose file tells Docker:**
 - Which MySQL image to use
@@ -207,7 +219,6 @@ For our project, we need only one service:
 
 
 **Notice that setting up Docker is different depending on our development environment:**
-
 - GitHub Codespaces => Our current Codespace environment provides Docker support. We can verify that Docker and Docker Compose are available using the commands below
 - Local VS Code => We need to install and run Docker Desktop (or another supported Docker Engine and Compose setup) on our computer
 
@@ -231,7 +242,7 @@ Notice that this confirms that the Docker command-line tool (Docker CLI) is avai
 ```bash
 docker compose version
 ```
-To print the current compose version.
+This command displays the installed Docker Compose version.
 
 So, in our current Codespace environment, we have confirmed the following versions:
 - Docker CLI version: 29.9.2-2
@@ -241,18 +252,7 @@ Now, we need to check whether the Docker engine is running:
 ```bash
 docker info
 ```
-
-You should see something like this:
-```bash
- Experimental: false
- Insecure Registries:
-  127.0.0.0/8
-  ::1/128
- Live Restore Enabled: false
- Firewall Backend: iptables
-  EnableUserlandProxy: true
-  UserlandProxyPath: /usr/libexec/docker/docker-proxy
-```
+This command displays information about the Docker environment, including the Docker Engine. If Docker Engine is accessible, the command displays information about the server. If the engine is unavailable, you will see an error message.
 
 **The docker compose version command checks Compose availability, while docker info checks whether the Docker Engine is accessible.**
 
@@ -261,7 +261,8 @@ Based on the [official Docker Compose documentation](https://docs.docker.com/com
 
 First, we need to create a file named **`compose.yaml`** inside our project folder. We will use this file to define our MySQL container and its configuration.
 
-After writing our Compose configuration, we need to validate it before starting the service. According to the official [Docker Compose config command documentation](https://docs.docker.com/reference/cli/docker/compose/config/), we can use the following command to parse, resolve, and validate our Compose configuration:
+
+After writing our Compose configuration, we need to validate it before starting the service. According to the official [Docker Compose config command documentation](https://docs.docker.com/reference/cli/docker/compose/config/), we can use the following command to check and display the resolved Compose configuration:
 ```bash
 docker compose config
 ```
@@ -271,26 +272,28 @@ If the configuration is valid, we can start our MySQL service using the followin
 docker compose up [OPTIONS] [SERVICE...]
 ```
 
-According to the official Docker documentation, the up command builds, (re)creates, starts, and attaches to containers for a service. Docker also provides the -d option (detached mode), which starts the containers in the background and leaves them running:
+According to the official Docker documentation, the `up` command creates and starts containers for the services defined in our Compose file. If necessary, Docker Compose can also build or recreate containers.
+
+Docker provides the `-d` option (detached mode), which starts the containers in the background and leaves the terminal available for other commands:
 ```bash
 docker compose up -d
 ```
 
-**The command has three parts:**
+**The command has three main parts:**
 - `docker compose` => Invokes Docker Compose
 - `up` => Creates and starts the containers for the services defined in the Compose file
-- `-d` or using `--detach` => Runs the containers in detached mode (in the background)
-- For more options, refer to the official [Docker Compose up command options](https://docs.docker.com/reference/cli/docker/compose/up/#options)
+- `-d` or `--detach` => Runs the containers in detached mode (in the background)
+
+For more options, refer to the official [Docker Compose up command options](https://docs.docker.com/reference/cli/docker/compose/up/#options).
 
 In this important stage, we will do the following steps:
-
 1. Create `compose.yaml` inside our `05-sequelize` project folder
 2. Write and review the MySQL service configuration
 3. Validate the configuration using `docker compose config`
 4. Start MySQL using `docker compose up -d`
 5. Verify that the MySQL container is running successfully
 
-After completing these steps, we will move to the next stage of our project, where we will connect our Express application to MySQL using Sequelize.
+After completing these steps, our MySQL environment will be ready. We can then move to the next milestone, where we will connect our Express application to MySQL using Sequelize.
 
 #### Creating the YAML file:
 First, we need to create the `compose.yaml` file according to the [official Docker Compose documentation](https://docs.docker.com/compose/intro/compose-application-model/). This is a Docker Compose configuration file, not an npm configuration file, so we can create it directly using the Explorer panel by clicking the New File icon, or by running the following command in the terminal.
@@ -308,9 +311,9 @@ We can verify the file is created by listing the current files/folders:
 ls
 ```
 
-Notice that Docker also provides the command [`docker init`](https://docs.docker.com/reference/cli/docker/init/) to initialize a project with the files necessary to run the project in a container.
+Notice that Docker also provides the [`docker init`](https://docs.docker.com/reference/cli/docker/init/) command to help initialize a project for running inside a container.
 
-According to the official Docker documentation, this command generates several Docker starter files, including:
+Depending on the project, this command can generate several Docker starter files, including:
 - `.dockerignore`
 - `Dockerfile`
 - `compose.yaml`
@@ -359,7 +362,7 @@ services:
   - `8.4` => Specifies the MySQL 8.4 release series
   - `mysql:8.4` => The complete image reference, consisting of the image name and tag
 - `restart` (optional) => Specifies the container's restart policy. The `always` value tells Docker to restart the container if it stops
-  - If we manually stop it, Docker will restart it only when Docker starts again or when we manually start the container
+  - If we manually stop the container, Docker will start it again the next time Docker starts.
 
 **Notice that YAML uses indentation to represent the structure and relationships between configuration elements. In our example, db must be indented under services because it defines a service within our Compose application.**
 
@@ -373,7 +376,7 @@ Since MySQL 8.4 falls within Sequelize v6's documented `^8.0` compatibility rang
 The [official MySQL Docker image](https://hub.docker.com/_/mysql/) supports several environment variables that allow us to configure MySQL when the database is first created.
 
 We will use four [environment variables](https://hub.docker.com/_/mysql/#environment-variables) to create our application database and a separate user account for our Express application. We will store their values in a [.env file](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) rather than writing them directly in our `compose.yaml` file:
-- MYSQL_ROOT_PASSWORD => Sets the password for the MySQL root account, which has full administrative access to MySQL
+
 - MYSQL_ROOT_PASSWORD => Sets the password for the MySQL root administrator account
 - MYSQL_DATABASE => Specifies the name of the database to create during initialization
 - MYSQL_USER => Specifies the name of an additional MySQL user
@@ -405,7 +408,7 @@ MYSQL_DATABASE=courses_db
 MYSQL_USER=app_user
 MYSQL_PASSWORD=MyStrongAppPassword
 ```
-**NOTE:** Replace `YourRootPassword` and `YourApplicationPassword` with your own passwords. Do not include quotation marks around the values. The password values used in this example are for local development in our demo project. They are not intended to be production passwords:
+**NOTE:** Replace `MyStrongRootPassword` and `MyStrongAppPassword` with your own passwords. Do not include quotation marks around the values. The passwords shown here are examples for our local development project and should not be used in a production environment. They are not intended to be production passwords:
 - MYSQL_ROOT_PASSWORD => Password for the MySQL root administrator account
 - MYSQL_PASSWORD => Password for the application user that our Express application will use
 
@@ -414,7 +417,7 @@ We also follow simple naming conventions:
 - `app_user` => Follows the same convention and clearly identifies the application account
 
 #### 4. Add the Environment Variables to compose.yaml:
-After creating the .env file with our database credentials, we need to modify our compose.yaml file by adding the [environment section](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) under the db service. We will use Docker Compose variable interpolation (${VARIABLE}) to read the corresponding values from our .env file:
+After creating the `.env` file with our database credentials, we need to modify our `compose.yaml` file by adding the [environment section](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) under the `db` service. We will use Docker Compose variable interpolation (`${VARIABLE}`) to read the corresponding values from our `.env` file:
 ```yaml
 services:
   db:
@@ -475,24 +478,8 @@ In this case:
 **The host port is our choice, provided it is available. The container port needs to match the port on which MySQL is listening.**
 
 **Our project architecture:**
-```text
-GitHub Codespace (Host)
-Our Node.js / Express application runs here
-Connects to localhost:3306
-       
-  THEN:
-       
-    Published port: 127.0.0.1:3306
-       
-      THEN:
+!["GitHub Codespaces - MySQL - Docker Container"](./img/codepsaces-mysql-docker.jpeg)
 
-        Docker forwards the connection to port 3306
-       
-          THEN:
-
-            MySQL Docker Container
-            MySQL server listens on port 3306 (MySQL 8.4)
-```
 
 **Our complete Compose configuration should now look like this:**
 ```yaml
@@ -521,7 +508,7 @@ volumes:
 - The indentation is what matters: `ports` must be at the same indentation level as `image`, `restart`, and `environment`
 - `mysql_data` is the name of our Docker volume. It allows our database files to persist when the container is removed and recreated
 
-**Common services Attributes:**
+**Common Service Attributes:**
 | **Attribute** | **Purpose** | **Example** |
 |-|-|-|
 | `image` | Specifies the Docker image to use for the container | `image: redis:alpine` |
@@ -566,9 +553,7 @@ For our project, we will use `mysql_data` as the name of our Docker volume. This
 
 Docker Compose creates the named volume automatically when we start our service.
 
-Docker Compose creates the named volume automatically when we start our service.
-
-**Note:** Docker does not automatically delete this volume when we remove the container. The volume can be deleted separately when we explicitly remove it. The database data is stored in the volume, not in the container itself.
+**Note:** Docker keeps this volume even when we remove the container. The database files are stored in the volume, not in the container itself.
 
 ### Validating the Docker Compose Configuration:
 After creating and saving `compose.yaml`, and making sure the `.env` file is also created, open the project folder in the terminal and run:
@@ -576,14 +561,13 @@ After creating and saving `compose.yaml`, and making sure the `.env` file is als
 ```bash
 docker compose config
 ```
-This command checks our Docker Compose configuration and displays the final version after replacing the environment variable placeholders with their actual values from the `.env` file. It also reads the `.env` file and substitutes the environment variables in `compose.yaml`.
+This command checks our Docker Compose configuration and displays the final version after replacing the environment variable placeholders with their actual values from the `.env` file.
 
-**Important:** This command only checks and displays the configuration only:
+**Important:** This command only checks and displays the configuration:
 - It does not start, stop, or remove any containers
 - It does not create or modify the MySQL database
 
 **Sample output:**
-
 ```yaml
 name: 05-sequelize
 services:
@@ -616,7 +600,6 @@ volumes:
     name: 05-sequelize_mysql_data
 ```
 **Note:** The sample output uses placeholder values for illustration. When you run this command, Docker Compose may display your actual passwords. Do not share or publish the output with real credentials.
-
 
 ### Understanding What Docker Has Created:
 Before moving forward, let's understand what we have created and where our MySQL database is stored.
@@ -666,18 +649,15 @@ When we reopen it, we can run:
 ```bash
 docker compose up -d
 ```
-
-Docker Compose starts the MySQL container again using the existing configuration and named volume. We do not need to download MySQL or create our database from scratch again.
+Docker Compose starts our MySQL container again using the existing configuration and database files. We do not need to download MySQL or create the database again.
 
 **Remember:**
-
 - Docker image => The package containing the MySQL software
 - Docker container => The environment running the MySQL server
 - MySQL database => Our `courses_db` database
 - Docker volume => The separate storage that keeps our database files
 
 Docker manages the MySQL software, container, and storage for us. We can focus on building our Express application and working with our database.
-
 
 ### Starting the MySQL Container
 Once the configuration has been validated, start the MySQL container by running:
@@ -686,7 +666,7 @@ Once the configuration has been validated, start the MySQL container by running:
 docker compose up -d
 ```
 
-This command:
+**This command:**
 - Creates the MySQL container if it doesn't exist
 - Starts the MySQL 8.4 server
 - Runs the container in detached mode (`-d`), meaning it runs in the background while the terminal remains available for other commands
@@ -701,14 +681,13 @@ This command:
  ✔ Container 05-sequelize-db-1    Started
 ```
 
-This output indicates that:
+**This output indicates that:**
 - The MySQL 8.4 image was downloaded
 - The Docker network was created
 - The named volume `05-sequelize_mysql_data` was created
-- The MySQL container was started
+- The MySQL container was created and started
 
 ### Verifying MySQL Is Running
-
 After starting the container, we need to check its status and confirm that MySQL is ready to accept connections.
 
 **1. Check the container status**
@@ -746,9 +725,7 @@ Look for the following message near the end of the output:
 This confirms that MySQL has finished initializing and the server is ready to accept connections.
 
 ### First Milestone: MySQL Running in Docker
-
 At this point, our first milestone is complete:
-
 1. Create `compose.yaml`
    - Define the MySQL service, environment variables, port mapping and named volume
 
@@ -766,11 +743,10 @@ At this point, our first milestone is complete:
    - Run `docker compose logs db` to check the MySQL startup logs
    - Look for the message `ready for connections` to confirm that MySQL has finished starting and is ready to accept connections
 
-
-# Docker Commands Summary:
+## Docker Commands Summary
 We can remember the Docker commands by grouping them according to when we need them.
 
-## 1. Initial Setup:
+### 1. Initial Setup:
 During the initial project setup, after creating `compose.yaml` and `.env`, run:
 
 **Check the Docker Compose configuration:**
@@ -789,8 +765,7 @@ docker compose up -d
 
 This creates the MySQL container if it does not exist and starts it in the background.
 
-## 2. Starting Work Again:
-
+### 2. Starting Work Again:
 Whenever we open our GitHub Codespace and want to work with our database, open the terminal in the project folder and run:
 
 ```bash
@@ -804,8 +779,10 @@ We do not need to repeat the entire setup. Docker Compose uses our existing conf
 ```bash
 docker compose ps
 ```
-
-This displays the status of our containers. Look for the `Up` status to confirm that the MySQL container is running.
+This displays the status of our containers:
+- **`Up`** => The MySQL container is running.
+- If no containers are listed, there are currently no running containers in this project.
+To display stopped containers as well, run `docker compose ps -a`.
 
 **Check the MySQL startup logs:**
 
@@ -815,7 +792,7 @@ docker compose logs db
 
 Look for the message `ready for connections` to confirm that MySQL is ready to accept connections.
 
-## 3. Changing the Configuration:
+### 3. Changing the Configuration:
 If we modify `compose.yaml`, first check the configuration:
 
 ```bash
@@ -830,19 +807,16 @@ docker compose up -d
 
 **Important:** Changing the MySQL environment variables in `.env` does not change the credentials or settings of a database that has already been initialized. These variables are used during the initial database setup.
 
-## 4. Stopping or Removing Containers:
+### 4. Stopping or Removing Containers:
 Sometimes we may want to stop or remove our containers.
 
 **Stop the MySQL container temporarily:**
-
 ```bash
 docker compose stop
 ```
-
 This stops the container without removing it or deleting our database files.
 
 **Remove the containers and network:**
-
 ```bash
 docker compose down
 ```
@@ -850,25 +824,324 @@ docker compose down
 This removes the containers and the Docker network, but keeps our named volume and database files.
 
 **Important Notes:**
-
 - We do not need to run `docker compose config` every time we open our Codespace
 - Our named volume (`mysql_data`) keeps our database files when the container is removed and recreated
 - Avoid using `docker compose down -v` during normal development because the `-v` option also removes the named volume and its database files
 
-**Our MySQL server is now running in Docker. In the next stage, we will connect our Express application to MySQL using Sequelize.**
+**We have completed the Docker setup and learned how to manage our MySQL container. In the next stage, we will connect our Express application to MySQL using Sequelize.**
 
-**Our MySQL server is now running in Docker. In the next stage, we will connect our Express application to MySQL using Sequelize.**
+### Quick Reference - Regular Docker Commands:
+| Situation | Command | Purpose |
+|---|---|---|
+| Check container status | `docker compose ps` | See whether MySQL is running |
+| Start MySQL | `docker compose up -d` | Create or start the container |
+| Stop MySQL | `docker compose stop` | Stop the container |
+| View MySQL logs | `docker compose logs db` | Check MySQL messages |
+| Stop and remove container | `docker compose down` | Remove the container but keep database data |
+
+**NOTES:** 
+- Avoid using `docker compose down -v` because it also removes the database volume and can delete stored database data.
+- You don't have to stop MySQL Docker. However, if you want to stop it, we can run:
+```bash
+docker compose stop
+```
+*You don't need to stop it every time you finish working. You can leave it running*
 
 ---
-
-### Project Development Milestones:
+## Project Development Milestones:
 - **Milestone 1: Project Setup and MySQL Environment Configuration**
 - **Milestone 2: Configuring Sequelize and Connecting Express to MySQL**
   - Create `config/database.js`
-  - Configure and test the database connection
+  - Configure Sequelize using the existing MySQL credentials
+  - Load environment variables using dotenv
+  - Import the Sequelize connection into `index.js`
+  - Test the connection using `sequelize.authenticate()`
 - **Milestone 3: Sequelize Models**
+  - Create the `models` folder
   - Create `models/Course.js`
   - Define the Course model and create the database table
+  - Verify that the table exists in MySQL
 - **Milestone 4: CRUD Operations**
-  - Create Express routes
-  - Implement CRUD operations using Sequelize queries
+  - Create Express routes in `routes/courses.js`
+  - Implement Create, Read, Update, and Delete operations using Sequelize queries
+
+----
+# Milestone 2: Configuring Sequelize and Connecting Express to MySQL
+In this milestone, we will cover the following 5 steps:
+- Step 1: Create the basic Express server
+  - Import Express
+  - Create the Express application
+  - Define the server port
+  - Start the server using app.listen()
+- Step 2: Install and configure dotenv
+  - Install dotenv
+  - Load the .env variables using import 'dotenv/config'
+- Step 3: Create the Sequelize database configuration
+  - Create the config folder
+  - Create config/database.js
+  - Configure the Sequelize instance using our existing MySQL credentials
+- Step 4: Import Sequelize into index.js
+  - Import the existing Sequelize instance
+  - Understand how the two files work together
+- Step 5: Test the MySQL connection
+  - Use sequelize.authenticate()
+  - Display a success or error message
+  - Verify the connection
+
+## Step 1 - Create the basic Express server
+First, we need to prepare our main server file, `index.js`, by adding the essential Express code. We will use the basic structure from the official [Express Hello World example](https://expressjs.com/en/5x/starter/hello-world/).
+
+Our basic Express server must include the following:
+  - Import Express
+  - Create the Express application
+    - express()
+  - Define the server port
+  - Define a GET route
+    - app.get()
+  - Send a response to the browser
+    - res.send()
+  - Start the server
+    - app.listen()
+
+Example:
+```js
+// Importing the "Express" package:
+import express from "express";
+
+// Creating an Express application:
+const app = express();
+
+// Defining the port number:
+const PORT = 3000;
+
+app.get('/', (req, res) => {
+    res.send('Hello World!');
+});
+
+// Starting the Express server:
+app.listen(PORT, () => {
+    // Using ES6 Template Literal to include the PORT value in our logged message:
+    console.log(`Our app is listening on http://localhost:${PORT}`);
+});
+```
+
+## Step 2 - Check and install the required packages:
+First, make sure our terminal is open inside your 05-sequelize project folder.
+
+**We previously installed the following packages:**
+- express => Backend framework
+- sequelize => ORM
+- mysql2 => MySQL driver
+- nodemon => Automatically restarts the server during development
+
+We will also use **dotenv** to read our database credentials from the existing [.env file](https://www.npmjs.com/package/dotenv/).
+Run:
+```bash
+npm install dotenv
+```
+
+**Our installed packages should include:**
+- express
+- sequelize
+- mysql2
+- dotenv
+
+
+*By the way, we can verify the installed packages with:*
+```bash
+npm list
+```
+
+## Step 3 - Create the database configuration file:
+Now that MySQL is running inside our Docker container, we need to configure Sequelize to connect our Express application to the MySQL database. We will create a Sequelize instance that contains the connection settings required by our application.
+
+First, create a folder named **config** inside our project folder. Inside it, create a file named **database.js**.
+
+**Our project structure:**
+- 05-sequelize/
+  - config/
+    - database.js
+  - .env
+  - compose.yaml
+  - index.js
+  - package.json
+
+- config/ => identifies configuration file(s)
+- database.js => identifies the database connection configuration
+- It keeps our project organized
+
+**Next, we will add the required code to `config/database.js`. Please refer to the "databases.js" file in our project folder.**
+
+**NOTE:** Because our Express application runs directly inside GitHub Codespaces, outside the MySQL container, we [connect](https://sequelize.org/docs/v6/getting-started/) through the published host port:
+```text
+Host: 127.0.0.1
+Port: 3306
+```
+We use the **app_user** account rather than the MySQL root account. This follows the principle of using a separate application account instead of administrative database credentials.
+
+### Understanding the Sequelize connection
+Sequelize needs the following information to establish a connection to MySQL:
+
+| Setting | Value in our project | Purpose |
+|-|-|-|
+| Database | `courses_db` | Database name |
+| Username | `app_user` | MySQL application user |
+| Password | From `.env` | Application user's password |
+| Host | `127.0.0.1` | MySQL server address |
+| Port | `3306` | MySQL server port |
+| Dialect | `mysql` | Database system |
+
+### Create the Sequelize instance
+Next, we will add the code to config/database.js.
+
+First, open `config/database.js` and add the following code:
+
+```javascript
+import { Sequelize } from 'sequelize';
+
+const sequelize = new Sequelize(
+  process.env.MYSQL_DATABASE,
+  process.env.MYSQL_USER,
+  process.env.MYSQL_PASSWORD,
+  {
+    host: '127.0.0.1',
+    port: 3306,
+    dialect: 'mysql'
+  }
+);
+
+export default sequelize;
+```
+This code creates and exports our Sequelize instance using the database credentials from the `.env` file.
+
+## Step 4 - Load environment variables and import the database connection:
+The `.env` file does not automatically become available through `process.env` just because it exists in our project folder. We must load it using `dotenv`.
+
+Now that we have created our Sequelize instance, we need to make it available to our main Express application.
+
+Open `index.js` and add the following code:
+
+```javascript
+// Load environment variables
+import 'dotenv/config';
+
+// Import the Sequelize connection
+import sequelize from './config/database.js';
+```
+*Notice that since our project uses ES Modules, we load environment variables in `index.js` using "import" statement.*
+
+## Step 5 - Test the MySQL connection using Sequelize:
+Now we are ready to test whether Sequelize can successfully communicate with our MySQL server.
+Sequelize provides a built-in method called `authenticate()` specifically for testing database connectivity.
+
+- Link: [Sequelize v6 – Testing the connection](https://sequelize.org/docs/v6/getting-started/#testing-the-connection)
+
+**Before running our Express application, we need to make sure that our MySQL container is running.**
+
+Run the following command:
+
+```bash
+docker compose ps
+```
+This command is to check whether MySQL is running by showing the status of our MySQL container
+
+**The output should show the following (example):**
+- Container: `05-sequelize-db-1`
+- Image: `mysql:8.4`
+- Status: `Up`
+- Ports: `127.0.0.1:3306->3306/tcp`
+
+The container name and running time may be different. The important thing is that the container status is `Up` and the port is correctly published.
+
+**Next action: Run our Express application**
+```bash
+npm run dev
+```
+
+If the database connection succeeds, the terminal should display messages similar to these:
+```text
+Connection has been established successfully.
+Our app is listening on http://localhost:3000
+```
+This confirms that our Express application has successfully connected to the MySQL database through Sequelize.
+
+!["Express - MySQL - Flow"](./img/express-mysql-startup-flow.png)
+
+# Milestone 3: Sequelize Models
+Our next objectives will be:
+- Create the **models** folder
+- Create models/Course.js file
+- Define the **Course model** and its attributes
+- Understand Sequelize data types and primary keys
+- Use sequelize.sync() to create the database table
+- Verify that the table exists in MySQL
+
+## Step 1 - Understanding the Course model and database table
+When we define a Sequelize model named Course, Sequelize uses it to represent a database table. By default, Sequelize pluralizes the model name when determining the table name.
+
+In our project:
+- Sequelize model => Course
+- MySQL table => Courses
+
+| Field | Data Type | Purpose |
+|-|-|-|
+| `id` | `INTEGER` | Primary key, auto-increment |
+| `name` | `VARCHAR(255)` | Course name |
+| `createdAt` | `DATETIME` | Record creation date |
+| `updatedAt` | `DATETIME` | Record update date |
+
+**We add the required code to `models/Course.js`. Please refer to the "Course.js" file in our project folder.**
+
+## Step 2 - Create the Courses table using `sequelize.sync()`
+Now that we have defined our Course model, we need to create the corresponding table in MySQL. Sequelize provides the `sync()` method to create the database tables based on our defined models.
+
+- `sequelize.sync()` => Checks all defined models and creates the corresponding database tables if they do not already exist.
+
+**NOTE:**
+Defining a model does not automatically create a database table. We must first define the model and connect it to our Sequelize instance, then call `sequelize.sync()` to create the table.
+
+## Step 3 - Import the Course model
+After creating **Course.js**, and our index.js already tests the MySQL connection using sequelize.authenticate(), we still need to connect the **Course model** to our Sequelize instance and create the table using sequelize.sync().
+
+Add the following import statement immediately after the existing Sequelize import:
+```js
+import Course from './models/Course.js';
+```
+We need to import **Course.js**:
+- We can register the **Course model** with our existing Sequelize instance
+- This allows sequelize.sync() to recognize the model and create its corresponding MySQL table
+
+All import statements are placed at the top of the file:
+```js
+// Load environment variables:
+import 'dotenv/config';
+
+// Import the Sequelize connection:
+import sequelize from './config/database.js';
+
+// Import the Course model:
+import Course from './models/Course.js';
+
+// Import Express:
+import express from "express";
+```
+**Please refer to the "index.js" file for more details.**
+
+## Step 4 - Add `sequelize.sync()` to index.js
+Inside the try block and after the success message, we can call the sequelize method **".sync()"**:
+```js    
+await sequelize.sync();
+console.log('Database tables are ready.');
+```
+- sequelize.authenticate() => Tests the MySQL connection to check whether Sequelize can successfully connect to the database
+    - await => Waits for the connection attempt to complete
+- sequelize.sync() => creates the tables for the models imported into our application, if they don't already exist.
+    - await => Waits for the table creation to complete
+- try...catch => Handles errors if the database connection or table creation fails
+- Express starts listening on port 3000
+
+## Step 5 - Run the application
+Making sure that our MySQL container is running, then run:
+```batch
+npm start
+```
