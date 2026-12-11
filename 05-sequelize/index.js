@@ -42,6 +42,9 @@ We can register the **Course model** with our existing Sequelize instance.
 This allows sequelize.sync() to recognize the model and create its corresponding MySQL table.
 */
 
+// Import the courses router:
+import coursesRouter from './routes/courses.js';
+
 // Importing the "Express" package:
 import express from "express";
 
@@ -51,9 +54,26 @@ const app = express();
 // Defining the port number:
 const PORT = 3000;
 
+/*
+IMPORTANT NOTE:
+***************
+Don't forget: Before any route to receive "JSON" data,
+we must enable JSON request-body parsing using:
+*/
+// Enable JSON request-body parsing:
+app.use(express.json()); // so our app can receive JSON data
+
 app.get('/', (req, res) => {
     res.send('Hello World!');
 });
+
+// Register the courses routes:
+app.use('/courses', coursesRouter);
+/*
+- app.use() registers the router with our Express application
+- /courses defines the base URL for all routes in courses.js
+- coursesRouter is the router we imported from that file
+*/
 
 // Link: https://sequelize.org/docs/v6/getting-started/#testing-the-connection
 // Try to connect - Test the database connection:

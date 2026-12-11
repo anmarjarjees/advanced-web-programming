@@ -1145,3 +1145,63 @@ Making sure that our MySQL container is running, then run:
 ```batch
 npm start
 ```
+
+# Milestone 4: Basic CRUD Operations (Quick Demonstration)
+In this milestone, we will demonstrate the basic CRUD operations and how to interact with our Express API.
+
+| Operation | HTTP Method | Endpoint | Purpose |
+|-|-|-|-|
+| Read | GET | `/courses` | Retrieve all courses |
+| Read | GET | `/courses/1` | Retrieve one course |
+| Create | POST | `/courses` | Add a new course |
+| Update | PUT | `/courses/1` | Update an existing course |
+| Delete | DELETE | `/courses/1` | Delete a course |
+
+## Step 1 - Creating the routes folder and JavaScript file
+- Inside our project folder, create a new folder named **"routes"**
+- Inside the **"routes"** folder, create a JavaScript file named **"courses.js"**
+
+## Step 2 - Adding the required code
+Refer to the **"courses.js"** file inside the **"routes"** folder.
+
+## Step 3 - Connecting the courses routes to index.js
+- Import the **"courses.js"** router into `index.js`
+- Enable JSON request-body parsing using `express.json()`
+- Register the courses routes using `app.use()`
+
+### Step 3.1 - Import the courses router
+In index.js, add this import with your other imports:
+```js
+import coursesRouter from './routes/courses.js';
+```
+
+### Step 3.2 - Enable JSON request-body parsing
+In `index.js`, after creating the Express application and defining the port number, add the following:
+```js
+app.use(express.json());
+```
+**It allows Express to read JSON data sent in the request body, for example:**
+```json
+{
+    "name": "Web Development"
+}
+```
+
+### Step 3.3 - Register the courses routes
+Then, add the following code to register (use) the courses routes:
+```js
+app.use('/courses', coursesRouter);
+```
+
+## Step 4 - Testing the CRUD operations using Postman
+Use Postman to test the five CRUD operations:
+| Operation | HTTP Method | Endpoint |
+|-|-|-|
+| Retrieve all courses | GET | `http://localhost:3000/courses` |
+| Retrieve one course | GET | `http://localhost:3000/courses/1` |
+| Create a course | POST | `http://localhost:3000/courses` |
+| Update a course | PUT | `http://localhost:3000/courses/1` |
+| Delete a course | DELETE | `http://localhost:3000/courses/1` |
+
+**NOTE:**
+For POST and PUT requests, select **"Body" => "raw" => "JSON"** in Postman and provide the required course name.
